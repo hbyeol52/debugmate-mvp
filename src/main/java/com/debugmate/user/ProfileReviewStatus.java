@@ -1,0 +1,9 @@
+package com.debugmate.user;
+
+public enum ProfileReviewStatus {
+    PENDING("승인 대기"), APPROVED("승인"), REJECTED("반려");
+
+    private final String label;
+    ProfileReviewStatus(String label) { this.label = label; }
+    public String getLabel() { return label; }
+}

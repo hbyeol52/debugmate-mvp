@@ -9,6 +9,9 @@ public class ProfileForm {
     @Size(max = 3000) private String careerSummary;
     @Size(max = 1000) private String techStack;
     @Size(max = 1000) private String interests;
+    @Size(max = 1000) private String activityPurposes;
+    @Size(max = 30) private String careerLevel;
+    private boolean availableForRequests = true;
     @Size(max = 500) private String portfolioUrl;
     @Size(max = 2000) private String customCss;
 
@@ -20,6 +23,12 @@ public class ProfileForm {
     public void setTechStack(String techStack) { this.techStack = techStack; }
     public String getInterests() { return interests; }
     public void setInterests(String interests) { this.interests = interests; }
+    public String getActivityPurposes() { return activityPurposes; }
+    public void setActivityPurposes(String activityPurposes) { this.activityPurposes = activityPurposes; }
+    public String getCareerLevel() { return careerLevel; }
+    public void setCareerLevel(String careerLevel) { this.careerLevel = careerLevel; }
+    public boolean isAvailableForRequests() { return availableForRequests; }
+    public void setAvailableForRequests(boolean availableForRequests) { this.availableForRequests = availableForRequests; }
     public String getPortfolioUrl() { return portfolioUrl; }
     public void setPortfolioUrl(String portfolioUrl) { this.portfolioUrl = portfolioUrl; }
     public String getCustomCss() { return customCss; }

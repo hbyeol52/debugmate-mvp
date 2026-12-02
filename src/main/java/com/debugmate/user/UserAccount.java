@@ -27,9 +27,17 @@ public class UserAccount {
     @Column(columnDefinition = "TEXT")
     private String interests;
     @Column(columnDefinition = "TEXT")
+    private String activityPurposes;
+    @Column(length = 30)
+    private String careerLevel;
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean availableForRequests = true;
+    @Column(columnDefinition = "TEXT")
     private String customCss;
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean profileCompleted = false;
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean profilePromptShown = false;
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
@@ -53,9 +61,17 @@ public class UserAccount {
     public void setTechStack(String techStack) { this.techStack = techStack; }
     public String getInterests() { return interests; }
     public void setInterests(String interests) { this.interests = interests; }
+    public String getActivityPurposes() { return activityPurposes; }
+    public void setActivityPurposes(String activityPurposes) { this.activityPurposes = activityPurposes; }
+    public String getCareerLevel() { return careerLevel; }
+    public void setCareerLevel(String careerLevel) { this.careerLevel = careerLevel; }
+    public boolean isAvailableForRequests() { return availableForRequests; }
+    public void setAvailableForRequests(boolean availableForRequests) { this.availableForRequests = availableForRequests; }
     public String getCustomCss() { return customCss; }
     public void setCustomCss(String customCss) { this.customCss = customCss; }
     public boolean isProfileCompleted() { return profileCompleted; }
     public void setProfileCompleted(boolean profileCompleted) { this.profileCompleted = profileCompleted; }
+    public boolean isProfilePromptShown() { return profilePromptShown; }
+    public void setProfilePromptShown(boolean profilePromptShown) { this.profilePromptShown = profilePromptShown; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }
