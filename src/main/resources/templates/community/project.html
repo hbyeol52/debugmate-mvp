@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>모집 상세 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('projects')}"></header>
+<main id="main-content" class="container community-page">
+<p role="status" th:if="${communityMessage}" th:text="${communityMessage}"></p>
+<article class="community-card">
+<div class="community-heading"><h1 th:text="${project.title}"></h1><strong th:switch="${project.state.name()}"><span th:case="'RECRUITING'">모집 중</span><span th:case="'CLOSED'">모집 마감</span><span th:case="'ACTIVE'">진행 중</span><span th:case="'COMPLETED'">완료</span><span th:case="'STOPPED'">중단</span></strong></div>
+<p th:text="${project.summary}"></p>
+<dl class="community-details">
+<dt>개설자</dt><dd><a th:if="${project.owner.directoryVisible}" th:href="@{/developers/{id}(id=${project.owner.id})}" th:text="${project.owner.displayName}"></a><span th:unless="${project.owner.directoryVisible}" th:text="${project.owner.displayName}"></span> <strong th:if="${project.owner.role.name() == 'SENIOR'}">검증된 리더</strong></dd>
+<dt>모집 분야와 기술</dt><dd th:text="${project.field + ' · ' + project.stack}"></dd>
+<dt>활동 방식</dt><dd th:switch="${project.mode.name()}"><span th:case="'ONLINE'">온라인</span><span th:case="'OFFLINE'">오프라인</span><span th:case="'HYBRID'">온·오프라인</span></dd>
+<dt>활동 목적</dt><dd th:text="${project.purpose}"></dd><dt>예상 결과물</dt><dd th:text="${project.outcome}"></dd>
+<dt>모집 기간</dt><dd th:text="${project.recruitFrom + ' ~ ' + project.recruitUntil}"></dd>
+<dt>활동 기간</dt><dd th:text="${project.activityFrom + ' ~ ' + project.activityUntil}"></dd>
+<dt>참여 인원</dt><dd th:text="${memberCount + ' / ' + project.capacity}"></dd>
+</dl>
+<div class="community-actions">
+<a th:if="${owner and (project.state.name() == 'RECRUITING' or project.state.name() == 'CLOSED')}" th:href="@{/projects/{id}/edit(id=${project.id})}">모집글 수정</a>
+<a th:if="${member}" th:href="@{/projects/{id}(id=${project.id},projectChat=${project.id})}">프로젝트 대화 열기</a>
+<form th:unless="${owner}" sec:authorize="!hasRole('ADMIN')" th:action="@{/community/follow/project/{id}(id=${project.id})}" method="post"><button class="button secondary" name="following" th:value="${!following}" th:text="${following ? '팔로우 취소' : '프로젝트 팔로우'}"></button></form>
+</div>
+<form class="community-actions" th:if="${owner}" method="post" th:action="@{/projects/{id}/state(id=${project.id})}">
+<button type="submit" class="button secondary compact" th:if="${project.state.name() == 'RECRUITING'}" name="state" value="CLOSED">모집 마감</button>
+<button type="submit" class="button primary compact" th:if="${project.state.name() == 'CLOSED' and memberCount < project.capacity}" name="state" value="RECRUITING">모집 재개</button>
+<button type="submit" class="button primary compact" th:if="${project.state.name() == 'CLOSED'}" name="state" value="ACTIVE">활동 시작</button>
+<button type="submit" class="button primary compact" th:if="${project.state.name() == 'ACTIVE'}" name="state" value="COMPLETED">활동 완료</button>
+<button type="submit" class="button danger compact" th:if="${project.state.name() != 'COMPLETED' and project.state.name() != 'STOPPED'}" name="state" value="STOPPED">활동 중단</button>
+</form>
+</article>
+<section class="community-card"><h2>참여 멤버</h2>
+<p th:text="${project.owner.displayName + ' · 개설자'}"></p>
+<p th:each="a : ${members}"><a th:if="${a.applicant.directoryVisible}" th:href="@{/developers/{id}(id=${a.applicant.id})}" th:text="${a.applicant.displayName}"></a><span th:unless="${a.applicant.directoryVisible}" th:text="${a.applicant.displayName}"></span> · <span th:text="${a.memberRole}"></span></p>
+</section>
+<section class="community-card" th:if="${canApply}"><h2>지원하기</h2>
+<form class="community-form" method="post" th:action="@{/projects/{id}/apply(id=${project.id})}">
+<label>자기소개<textarea name="introduction" maxlength="1000" required></textarea></label>
+<label>참여 목적<textarea name="motivation" maxlength="1000" required></textarea></label>
+<label>보유 기술<input name="skills" maxlength="300" required></label>
+<label>포트폴리오 링크<input type="url" name="portfolio" maxlength="500"></label><button class="button primary">지원서 제출</button>
+</form></section>
+<p th:if="${mine != null}" th:switch="${mine.status.name()}">내 지원 상태 · <span th:case="'PENDING'">검토 대기</span><span th:case="'ACCEPTED'">승인</span><span th:case="'REJECTED'">거절</span><span th:case="'REMOVED'">참여 종료</span></p>
+<section class="community-card" th:if="${owner}"><h2>지원 및 멤버 관리</h2>
+<p th:if="${#lists.isEmpty(applications)}">아직 지원자가 없습니다.</p>
+<div th:each="a : ${applications}" class="community-entry">
+<strong th:text="${a.applicant.displayName}"></strong> <span th:switch="${a.status.name()}"><span th:case="'PENDING'">대기</span><span th:case="'ACCEPTED'">승인</span><span th:case="'REJECTED'">거절</span><span th:case="'REMOVED'">참여 종료</span></span>
+<p th:text="${a.introduction}"></p><p th:text="${a.motivation}"></p><p th:text="${a.skills}"></p><p th:text="${a.portfolio}"></p>
+<form th:if="${(a.status.name() == 'PENDING' or a.status.name() == 'ACCEPTED') and project.state.name() != 'COMPLETED' and project.state.name() != 'STOPPED'}" class="community-actions" method="post" th:action="@{/projects/{id}/applications/{aid}(id=${project.id},aid=${a.id})}">
+<label>멤버 역할 <input name="role" maxlength="60" th:value="${a.memberRole}"></label>
+<button type="submit" class="button primary compact" name="status" value="ACCEPTED" th:if="${a.status.name() == 'ACCEPTED' or memberCount < project.capacity}" th:text="${a.status.name() == 'ACCEPTED' ? '역할 저장' : '승인'}"></button>
+<button type="submit" class="button secondary compact" th:if="${a.status.name() == 'PENDING'}" name="status" value="REJECTED">거절</button>
+<button type="submit" class="button danger compact" th:if="${a.status.name() == 'ACCEPTED'}" name="status" value="REMOVED">내보내기</button>
+</form></div></section>
+<section class="community-card"><h2>활동 기록과 후기</h2>
+<article th:each="e : ${entries}" class="community-entry" th:id="${'project-review-' + e.id}"><strong th:text="${e.author.displayName}"></strong> <time th:text="${#temporals.format(e.createdAt, 'yyyy-MM-dd HH:mm')}"></time><p th:text="${e.content}"></p>
+<small th:if="${e.kind.name() == 'REVIEW' and !e.publicReview}">비공개</small>
+<th:block sec:authorize="!hasRole('ADMIN')" th:if="${e.kind.name() == 'REVIEW'}"><details class="community-entry"><summary>후기 신고</summary><form class="community-form" th:action="@{/community/report/project-review/{id}(id=${e.id})}" method="post"><label>신고 사유<textarea name="reason" maxlength="1000" required></textarea></label><button type="submit" class="button secondary compact">신고 접수</button></form></details></th:block></article>
+<form class="community-form" th:if="${member and (project.state.name() == 'ACTIVE' or project.state.name() == 'COMPLETED')}" method="post" th:action="@{/projects/{id}/entries(id=${project.id})}">
+<label><span th:text="${project.state.name() == 'ACTIVE' ? '활동 기록' : '공개 후기'}"></span><textarea name="content" required maxlength="2000"></textarea></label>
+<th:block th:if="${project.state.name() == 'COMPLETED'}"><label>후기 공개 범위<select name="publicReview"><option value="true">공개</option><option value="false">비공개</option></select></label></th:block>
+<button class="button primary" name="kind" th:value="${project.state.name() == 'ACTIVE' ? 'ACTIVITY' : 'REVIEW'}">등록</button>
+</form>
+<form class="community-form community-entry" th:if="${member and evaluationOpen and !#lists.isEmpty(members)}" method="post" th:action="@{/projects/{id}/entries(id=${project.id})}">
+<label>평가 대상<select name="subjectId" required><option value="">멤버 선택</option><option th:if="${!owner}" th:value="${project.owner.id}" th:text="${project.owner.displayName}"></option><option th:each="a : ${members}" th:if="${a.applicant.id != viewerId}" th:value="${a.applicant.id}" th:text="${a.applicant.displayName}"></option></select></label>
+<label>평점 (1~5점)<input name="rating" type="number" min="1" max="5" required></label><label>상호 평가 (관리자 전용)<textarea name="content" required maxlength="2000"></textarea></label>
+<button class="button secondary" name="kind" value="EVALUATION">평가 제출</button>
+</form></section>
+<details class="community-card" th:unless="${owner}" sec:authorize="!hasRole('ADMIN')"><summary>모집 신고</summary><form class="community-form" method="post" th:action="@{/community/report/project/{id}(id=${project.id})}"><label>신고 사유<textarea name="reason" maxlength="1000" required></textarea></label><button class="button secondary">신고 접수</button></form></details>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

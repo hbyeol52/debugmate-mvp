@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>게시글 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('board')}"></header>
+<main id="main-content" class="container community-page">
+<p><a th:href="@{/board}">게시판 목록</a></p><p role="status" th:if="${communityMessage}" th:text="${communityMessage}"></p>
+<article class="community-card">
+<span th:switch="${post.category.name()}"><span th:case="'DEVELOPMENT'">개발</span><span th:case="'FREE'">자유</span><span th:case="'SUGGESTION'">건의</span></span><h1 th:text="${post.title}"></h1>
+<p><span th:text="${post.author.displayName}"></span> · <time th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}"></time></p>
+<span th:if="${post.topic != null}" th:text="${post.topic.label}"></span>
+<p class="community-copy" th:text="${post.content}"></p>
+<section class="community-entry" th:if="${post.category.name() == 'SUGGESTION'}"><h2>건의 처리</h2>
+<p th:text="${post.suggestionStatus?.label ?: '접수'}"></p>
+<p class="community-copy" th:if="${post.adminReply != null}" th:text="${post.adminReply}"></p>
+<form class="community-form" sec:authorize="hasRole('ADMIN')" th:action="@{/admin/community/suggestions/{id}(id=${post.id})}" method="post">
+<label>처리 상태<select name="status"><option th:each="status : ${T(com.debugmate.community.BoardPost.SuggestionStatus).values()}" th:value="${status}" th:selected="${status == post.suggestionStatus}" th:text="${status.label}"></option></select></label>
+<label>관리자 답변<textarea name="reply" maxlength="2000" required th:text="${post.adminReply}"></textarea></label><button class="button primary">답변 저장</button></form>
+</section>
+<th:block th:unless="${ownPost}"><details sec:authorize="!hasRole('ADMIN')"><summary>신고</summary><form class="community-form" method="post" th:action="@{/community/report/post/{id}(id=${post.id})}"><label>신고 사유<textarea name="reason" maxlength="1000" required></textarea></label><button type="submit" class="button secondary compact">신고 접수</button></form></details></th:block>
+<details th:if="${ownPost}"><summary>게시글 수정</summary>
+<form class="community-form" method="post" th:action="@{/board/save}"><input type="hidden" name="id" th:value="${post.id}">
+<label>게시판<select name="category"><option value="DEVELOPMENT" th:selected="${post.category != null and post.category.name() == 'DEVELOPMENT'}">개발</option><option value="FREE" th:selected="${post.category != null and post.category.name() == 'FREE'}">자유</option><option value="SUGGESTION" th:selected="${post.category != null and post.category.name() == 'SUGGESTION'}">건의</option></select></label><label>개발 분야<select name="topic"><option value="">미지정</option><option th:each="t : ${T(com.debugmate.community.BoardPost.Topic).values()}" th:value="${t}" th:selected="${t == post.topic}" th:text="${t.label}"></option></select></label><label>제목<input name="title" maxlength="120" required th:value="${post.title}"></label>
+<label>내용<textarea name="content" maxlength="5000" required th:text="${post.content}"></textarea></label><button type="submit" class="button primary compact">수정 저장</button></form></details>
+<form th:if="${ownPost}" method="post" th:action="@{/board/{id}/delete(id=${post.id})}"><button type="submit" class="button danger compact">게시글 삭제</button></form></article>
+<section class="community-card"><h2>댓글</h2><p th:if="${#lists.isEmpty(comments)}">첫 댓글을 남겨보세요.</p>
+<article th:each="c : ${comments}" class="community-entry" th:id="${'comment-' + c.id}">
+<strong th:text="${c.author.displayName}"></strong> · <time th:text="${#temporals.format(c.createdAt, 'yyyy-MM-dd HH:mm')}"></time><p class="community-copy" th:text="${c.content}"></p>
+<form th:if="${c.author.id == viewerId}" method="post" th:action="@{/board/{id}/comments/{cid}/delete(id=${post.id},cid=${c.id})}"><button type="submit" class="button danger compact">댓글 삭제</button></form>
+<th:block th:unless="${c.author.id == viewerId}"><details sec:authorize="!hasRole('ADMIN')"><summary>신고</summary><form class="community-form" method="post" th:action="@{/community/report/comment/{id}(id=${c.id})}"><label>신고 사유<textarea name="reason" maxlength="1000" required></textarea></label><button type="submit" class="button secondary compact">신고 접수</button></form></details></th:block></article>
+<form class="community-form" sec:authorize="!hasRole('ADMIN')" method="post" th:action="@{/board/{id}/comments(id=${post.id})}"><label>댓글 작성<textarea name="content" maxlength="1000" required></textarea></label><button class="button primary">댓글 등록</button></form>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

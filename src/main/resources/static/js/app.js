@@ -28,6 +28,124 @@ document.addEventListener("DOMContentLoaded", () => {
   const backdrop = document.querySelector(".chat-backdrop");
   if (!drawer || !launcher) return;
 
+  const noticeLink = document.querySelector("[data-notice-events]");
+  const csrf = drawer.querySelector('input[name="_csrf"]')?.value;
+  const currentUser = Number(drawer.dataset.userId);
+  const updateNoticeCount = async () => {
+    if (!noticeLink) return;
+    try {
+      const response = await fetch(noticeLink.dataset.noticeCount);
+      if (!response.ok) return;
+      const count = await response.json();
+      noticeLink.querySelector("span").textContent = count > 0 ? String(count) : "";
+    } catch {
+      // Keep the last count until the connection recovers.
+    }
+  };
+  const stream = noticeLink ? new EventSource(noticeLink.dataset.noticeEvents) : null;
+  stream?.addEventListener("notice", updateNoticeCount);
+  stream?.addEventListener("open", () => {
+    updateNoticeCount();
+    refreshChat();
+  });
+  stream?.addEventListener("chat", (event) => {
+    if (event.data === activeRoom && drawer.classList.contains("is-open")) refreshChat();
+  });
+  updateNoticeCount();
+
+  let refreshVersion = 0;
+  async function refreshChat() {
+    const panel = drawer.querySelector(".chat-room-panel.is-active");
+    if (!panel || !drawer.classList.contains("is-open")) return;
+    const version = ++refreshVersion;
+    const list = panel.querySelector(".chat-message-list");
+    try {
+      const response = await fetch(panel.dataset.source);
+      if (!response.ok) throw new Error("Unable to load messages.");
+      const messages = await response.json();
+      if (version !== refreshVersion || !panel.classList.contains("is-active") || !drawer.classList.contains("is-open")) return;
+      const keepAtBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 72;
+      list.replaceChildren();
+      if (!messages.length) {
+        list.textContent = "첫 메시지를 보내 보세요.";
+      }
+      for (const message of messages) {
+        const mine = message.senderId === currentUser;
+        const bubble = document.createElement("div");
+        bubble.className = mine ? "chat-message mine" : "chat-message theirs";
+        const sender = document.createElement("strong");
+        sender.textContent = message.announcement ? "공지 · " + message.sender : message.sender;
+        bubble.append(sender);
+        if (message.content) {
+          const content = document.createElement("span");
+          content.textContent = message.content;
+          bubble.append(content);
+        }
+        if (message.attachment) {
+          const attachment = document.createElement("a");
+          attachment.href = panel.dataset.files + message.id;
+          attachment.textContent = message.attachment;
+          bubble.append(attachment);
+        }
+        const time = document.createElement("time");
+        time.dateTime = message.sentAt;
+        let readLabel = "";
+        if (mine && panel.dataset.read) {
+          readLabel = panel.dataset.group
+            ? (message.readers ? " · 읽음 " + message.readers : " · 전송됨")
+            : (message.read ? " · 읽음" : " · 전송됨");
+        }
+        time.textContent = message.sentAt.slice(5, 16).replace("T", " ") + readLabel;
+        bubble.append(time);
+        list.append(bubble);
+      }
+      if (keepAtBottom) list.scrollTop = list.scrollHeight;
+      if (csrf && panel.dataset.read && messages.some((message) => message.senderId !== currentUser && !message.read)
+          && document.visibilityState === "visible") {
+        await fetch(panel.dataset.read, {
+          method: "POST",
+          headers: { "X-CSRF-TOKEN": csrf },
+          body: new URLSearchParams({ through: String(messages.at(-1).id) }),
+        });
+      }
+    } catch {
+      if (version === refreshVersion) list.textContent = "메시지를 불러오지 못했습니다. 대화방을 다시 열어 주세요.";
+    }
+  }
+
+  drawer.querySelectorAll("[data-chat-attachment]").forEach((form) => {
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      const status = form.nextElementSibling;
+      const formData = new FormData(form);
+      const file = formData.get("file");
+      if (file?.size > 5 * 1024 * 1024) {
+        status.textContent = "파일은 최대 5MB까지 첨부할 수 있습니다.";
+        return;
+      }
+      if (!String(formData.get("content")).trim() && !file?.size) {
+        status.textContent = "메시지 또는 첨부 파일을 선택해 주세요.";
+        return;
+      }
+      status.textContent = "";
+      button.disabled = true;
+      try {
+        const response = await fetch(form.action, { method: "POST", headers: { "X-CSRF-TOKEN": csrf }, body: formData });
+        if (!response.ok || new URL(response.url).pathname.endsWith("/login")) throw new Error("Unable to send message.");
+        form.reset();
+        refreshChat();
+      } catch {
+        status.textContent = "전송하지 못했습니다. 입력과 로그인 상태를 확인해 주세요.";
+      } finally {
+        button.disabled = false;
+      }
+    });
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshChat();
+  });
+
   const categoryButtons = [...drawer.querySelectorAll("[data-chat-category]")];
   const roomButtons = [...drawer.querySelectorAll("[data-room-id]")];
   const roomPanels = [...drawer.querySelectorAll("[data-room-panel]")];
@@ -52,6 +170,7 @@ document.addEventListener("DOMContentLoaded", () => {
     roomButtons.forEach((button) => button.classList.toggle("is-active", button.dataset.roomId === activeRoom));
     roomPanels.forEach((panel) => panel.classList.toggle("is-active", panel.dataset.roomPanel === activeRoom));
     drawer.querySelector(".chat-placeholder")?.classList.toggle("is-hidden", Boolean(activeRoom));
+    refreshChat();
     const messageList = drawer.querySelector(".chat-room-panel.is-active .chat-message-list");
     if (messageList) messageList.scrollTop = messageList.scrollHeight;
   };

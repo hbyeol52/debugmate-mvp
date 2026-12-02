@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>커뮤니티 게시판 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('board')}"></header>
+<main id="main-content" class="container community-page">
+<h1>커뮤니티 게시판</h1>
+<form class="community-filter community-form" th:action="@{/board}" method="get">
+<label>게시판<select name="category"><option value="">전체</option><option value="DEVELOPMENT" th:selected="${category != null and category.name() == 'DEVELOPMENT'}">개발</option><option value="FREE" th:selected="${category != null and category.name() == 'FREE'}">자유</option><option value="SUGGESTION" th:selected="${category != null and category.name() == 'SUGGESTION'}">건의</option></select></label><label>개발 분야<select name="topic"><option value="">미지정</option><option th:each="t : ${T(com.debugmate.community.BoardPost.Topic).values()}" th:value="${t}" th:selected="${t == topic}" th:text="${t.label}"></option></select></label><label>제목·본문<input name="q" maxlength="100" th:value="${q}"></label><button class="button primary">검색</button></form>
+<p th:if="${#lists.isEmpty(posts)}">게시글이 없습니다.</p>
+<article class="community-card" th:each="p : ${posts}">
+<span th:switch="${p.category.name()}"><span th:case="'DEVELOPMENT'">개발</span><span th:case="'FREE'">자유</span><span th:case="'SUGGESTION'">건의</span></span><span th:if="${p.topic != null}" th:text="${p.topic.label}"></span><h2><a th:href="@{/board/{id}(id=${p.id})}" th:text="${p.title}"></a></h2>
+<p><span th:text="${p.author.displayName}"></span> · <time th:text="${#temporals.format(p.createdAt, 'yyyy-MM-dd HH:mm')}"></time></p></article>
+<section class="community-card" sec:authorize="!hasRole('ADMIN')"><h2>게시글 작성</h2><form class="community-form" method="post" th:action="@{/board/save}">
+<label>게시판<select name="category"><option value="DEVELOPMENT" th:selected="${category != null and category.name() == 'DEVELOPMENT'}">개발</option><option value="FREE" th:selected="${category != null and category.name() == 'FREE'}">자유</option><option value="SUGGESTION" th:selected="${category != null and category.name() == 'SUGGESTION'}">건의</option></select></label><label>개발 분야<select name="topic"><option value="">미지정</option><option th:each="t : ${T(com.debugmate.community.BoardPost.Topic).values()}" th:value="${t}" th:selected="${t == null}" th:text="${t.label}"></option></select></label><label>제목<input name="title" maxlength="120" required></label>
+<label>내용<textarea name="content" maxlength="5000" required></textarea></label><button class="button primary">게시글 등록</button></form></section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

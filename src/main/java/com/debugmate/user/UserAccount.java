@@ -42,6 +42,22 @@ public class UserAccount {
     private LocalDateTime createdAt;
 
     @PrePersist void onCreate() { createdAt = LocalDateTime.now(); }
+    @Enumerated(EnumType.STRING)
+    private ProfileVisibility profileVisibility;
+
+    public ProfileVisibility getProfileVisibility() {
+        return profileVisibility == null ? ProfileVisibility.MEMBERS : profileVisibility;
+    }
+
+    public void setProfileVisibility(ProfileVisibility visibility) {
+        profileVisibility = visibility;
+    }
+
+    public boolean isDirectoryVisible() {
+        return profileCompleted && role != UserRole.ADMIN && approvalStatus == ApprovalStatus.APPROVED
+                && getProfileVisibility() != ProfileVisibility.PRIVATE;
+    }
+
     public Long getId() { return id; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }

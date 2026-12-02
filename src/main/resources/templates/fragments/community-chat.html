@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><body>
+<aside th:fragment="drawer" th:if="${chatCurrentUserId != null}" id="chatDrawer" class="chat-drawer"
+       th:classappend="${chatDrawerOpen} ? ' is-open'" th:attr="data-selected-room=${selectedChatRoom},data-selected-type=${selectedChatType},data-user-id=${chatCurrentUserId}">
+    <div class="chat-resize-handle" aria-hidden="true"></div>
+    <header class="chat-drawer-header"><h2>대화방</h2><button class="chat-close" type="button" aria-label="대화방 닫기">×</button></header>
+    <div class="chat-tabs" role="tablist" aria-label="대화방 카테고리">
+        <button type="button" data-chat-category="COFFEE_CHAT" role="tab">커피챗</button>
+        <button type="button" data-chat-category="MENTORING" role="tab">멘토링</button>
+        <button type="button" data-chat-category="PROJECT" role="tab">프로젝트</button>
+    </div>
+    <div class="chat-workspace">
+        <nav class="chat-room-list" aria-label="대화방 목록">
+            <button th:each="room : ${chatRooms}" th:with="other=${room.requester.id == chatCurrentUserId ? room.recipient : room.requester}" type="button" class="chat-room-item" th:attr="data-room-id=${room.id},data-room-type=${room.type.name()}">
+                <span class="chat-avatar" th:text="${#strings.substring(other.displayName,0,1)}"></span><span><b th:text="${other.displayName}"></b><small th:text="${room.type.label}"></small></span>
+            </button>
+            <button th:each="room : ${projectChatRooms}" type="button" class="chat-room-item" th:attr="data-room-id=${'project-' + room.id},data-room-type='PROJECT'">
+                <span class="chat-avatar" th:text="${#strings.substring(room.title,0,1)}"></span><span><b th:text="${room.title}"></b><small>프로젝트</small></span>
+            </button>
+        </nav>
+        <section class="chat-conversation-area">
+            <div class="chat-placeholder">이 카테고리에 대화방이 없습니다.</div>
+            <article th:each="room : ${chatRooms}" th:with="other=${room.requester.id == chatCurrentUserId ? room.recipient : room.requester}" class="chat-room-panel"
+                     th:attr="data-room-panel=${room.id}, data-source=@{/chat/{id}/messages(id=${room.id})},data-read=@{/chat/{id}/read(id=${room.id})},data-files=@{/chat/{id}/files/(id=${room.id})}">
+                <header><div><b th:text="${other.displayName}"></b><small th:text="${room.type.label}"></small></div><a th:href="@{/connections/{id}/session(id=${room.id})}">일정·후기</a></header>
+                <div class="chat-message-list" aria-live="polite"></div>
+                <form class="chat-compose" th:action="@{/chat/{id}/messages(id=${room.id})}" method="post" enctype="multipart/form-data" data-chat-attachment>
+                    <input type="hidden" name="returnTo" th:value="${chatCurrentPath}">
+                    <textarea th:id="${'chat-message-' + room.id}" aria-label="메시지" name="content" rows="1" maxlength="1000" placeholder="메시지를 입력하세요"></textarea>
+                    <label class="chat-attach-label">첨부<input type="file" name="file" accept=".png,.jpg,.jpeg,.pdf,.txt" aria-label="파일 첨부"></label>
+                    <button type="submit" aria-label="메시지 보내기">➤</button>
+                </form>
+                <p class="chat-form-status" role="status"></p>
+            </article>
+            <article th:each="room : ${projectChatRooms}" class="chat-room-panel"
+                     th:attr="data-room-panel=${'project-' + room.id},data-source=@{/projects/{id}/chat(id=${room.id})},data-read=@{/projects/{id}/chat/read(id=${room.id})},data-group='true'">
+                <header><div><b th:text="${room.title}"></b><small th:text="${#strings.listJoin(room.members, ', ')}"></small><small th:switch="${room.state}"><span th:case="'RECRUITING'">모집 중</span><span th:case="'CLOSED'">모집 마감</span><span th:case="'ACTIVE'">진행 중</span><span th:case="'COMPLETED'">완료</span><span th:case="'STOPPED'">중단</span></small></div><a th:href="@{/projects/{id}(id=${room.id})}">프로젝트 보기</a></header>
+                <div class="chat-message-list" aria-live="polite"></div>
+                <form class="chat-compose" th:action="@{/projects/{id}/entries(id=${room.id})}" method="post">
+                    <textarea aria-label="프로젝트 메시지" name="content" rows="1" maxlength="1000" required placeholder="메시지를 입력하세요"></textarea>
+                    <button type="submit" name="kind" value="MESSAGE" aria-label="메시지 보내기">➤</button>
+                    <button th:if="${room.owner}" type="submit" name="kind" value="ANNOUNCEMENT" class="chat-announce" aria-label="공지 보내기">공지</button>
+                </form>
+            </article>
+        </section>
+    </div>
+</aside>
+</body></html>

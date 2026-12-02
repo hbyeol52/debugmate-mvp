@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>모집글 작성 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('projects')}"></header>
+<main id="main-content" class="container community-page">
+<h1 th:text="${project.id == null ? '모집글 작성' : '모집글 수정'}"></h1>
+<form class="community-form community-card" method="post" th:action="@{/projects/save}">
+<input type="hidden" name="id" th:value="${project.id}">
+<label>제목<input name="title" maxlength="100" required th:value="${project.title}"></label>
+<label>한 줄 소개<input name="summary" maxlength="200" required th:value="${project.summary}"></label>
+<label>구분<select name="kind"><option value="PROJECT" th:selected="${project.kind != null and project.kind.name() == 'PROJECT'}">프로젝트</option><option value="STUDY" th:selected="${project.kind != null and project.kind.name() == 'STUDY'}">스터디</option><option value="MENTORING_CLUB" th:selected="${project.kind != null and project.kind.name() == 'MENTORING_CLUB'}">멘토링 동아리</option></select></label>
+<label>활동 방식<select name="mode"><option value="ONLINE" th:selected="${project.mode != null and project.mode.name() == 'ONLINE'}">온라인</option><option value="OFFLINE" th:selected="${project.mode != null and project.mode.name() == 'OFFLINE'}">오프라인</option><option value="HYBRID" th:selected="${project.mode != null and project.mode.name() == 'HYBRID'}">온·오프라인</option></select></label>
+<label>모집 분야<input name="field" maxlength="100" required th:value="${project.field}"></label>
+<label>필요 기술 스택<input name="stack" maxlength="300" required th:value="${project.stack}"></label>
+<label>활동 목적<textarea name="purpose" maxlength="2000" required th:text="${project.purpose}"></textarea></label>
+<label>예상 결과물<textarea name="outcome" maxlength="1000" required th:text="${project.outcome}"></textarea></label>
+<label>모집 시작<input type="date" name="recruitFrom" required th:value="${project.recruitFrom}"></label>
+<label>모집 종료<input type="date" name="recruitUntil" required th:value="${project.recruitUntil}"></label>
+<label>활동 시작<input type="date" name="activityFrom" required th:value="${project.activityFrom}"></label>
+<label>활동 종료<input type="date" name="activityUntil" required th:value="${project.activityUntil}"></label>
+<label>정원 (개설자 포함)<input type="number" name="capacity" min="2" max="100" required th:value="${project.capacity == 0 ? 5 : project.capacity}"></label>
+<div><button class="button primary">저장</button> <a th:href="@{/projects}">목록으로</a></div>
+</form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

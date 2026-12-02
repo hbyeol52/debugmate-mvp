@@ -38,6 +38,16 @@ public class ProfileController {
         return "profile/view";
     }
 
+    @PostMapping("/profile/visibility")
+    @org.springframework.transaction.annotation.Transactional
+    String visibility(@RequestParam ProfileVisibility visibility, Principal principal, RedirectAttributes redirect) {
+        UserAccount user = currentUser(principal);
+        if (user.getRole() == UserRole.ADMIN) return "redirect:/";
+        user.setProfileVisibility(visibility);
+        redirect.addFlashAttribute("message", "프로필 공개 범위를 저장했습니다.");
+        return "redirect:/profile";
+    }
+
     @GetMapping("/profile/edit")
     String edit(Principal principal, Model model) {
         UserAccount user = currentUser(principal);

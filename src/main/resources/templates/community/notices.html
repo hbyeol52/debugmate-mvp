@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>알림 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('notices')}"></header>
+<main id="main-content" class="container community-page">
+<div class="community-heading"><h1>알림</h1><form th:action="@{/community/notices/read-all}" method="post"><button class="button secondary">모두 읽음</button></form></div>
+<p th:if="${#lists.isEmpty(notices)}">받은 알림이 없습니다.</p>
+<article class="community-card" th:each="n : ${notices}"><form th:action="@{/community/notices/{id}/open(id=${n.id})}" method="post"><button class="text-button" th:text="${n.message}"></button><strong th:unless="${n.seen}">새 알림</strong></form><time th:text="${#temporals.format(n.createdAt, 'yyyy-MM-dd HH:mm')}"></time></article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

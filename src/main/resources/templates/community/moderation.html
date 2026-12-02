@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>커뮤니티 관리 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('moderation')}"></header>
+<main id="main-content" class="container community-page">
+<h1>커뮤니티 관리</h1>
+<section class="community-card"><h2>신고</h2><p th:if="${#lists.isEmpty(reports)}">접수된 신고가 없습니다.</p>
+<article class="community-entry" th:each="r : ${reports}">
+<a th:href="${r.targetPath}" th:text="${r.targetTitle}"></a><p th:text="${r.reporter.displayName + ' · ' + r.reason}"></p>
+<p th:switch="${r.resolution.name()}"><span th:case="'OPEN'">검토 대기</span><span th:case="'DISMISSED'">기각</span><span th:case="'HIDDEN'">숨김 처리</span><span th:case="'STOPPED'">종료 처리</span></p>
+<form th:if="${r.resolution.name() == 'OPEN'}" class="community-actions" th:action="@{/admin/community/{id}(id=${r.id})}" method="post">
+<button type="submit" class="button secondary compact" name="resolution" value="DISMISSED">기각</button><button type="submit" class="button danger compact" name="resolution" value="HIDDEN">숨김</button>
+<button type="submit" class="button danger compact" name="resolution" value="STOPPED" th:if="${r.targetType.name() == 'PROJECT'}">프로젝트 종료</button></form>
+</article></section>
+<section class="community-card"><h2>관리자 전용 상호 평가</h2>
+<p th:if="${#lists.isEmpty(projectEvaluations) and #lists.isEmpty(connectionEvaluations)}">등록된 평가가 없습니다.</p>
+<article class="community-entry" th:each="e : ${projectEvaluations}"><strong th:text="${e.project.title + ' · ' + e.author.displayName + ' → ' + e.subject.displayName}"></strong><p th:if="${e.rating != null}" th:text="${e.rating + ' / 5점'}"></p><p th:text="${e.content}"></p></article>
+<article class="community-entry" th:each="e : ${connectionEvaluations}"><strong th:text="${e.room.type.label + ' · ' + e.author.displayName + ' → ' + e.subject.displayName}"></strong><p th:if="${e.rating != null}" th:text="${e.rating + ' / 5점'}"></p><p th:text="${e.content}"></p></article>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -16,6 +16,20 @@ public class ConnectionRequest {
     @Column(length = 500) private String message;
     @Column(nullable = false) private LocalDateTime createdAt;
     @PrePersist void onCreate() { createdAt = LocalDateTime.now(); }
+    private LocalDateTime scheduledAt;
+    private Long scheduleProposerId;
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean scheduleConfirmed;
+    private LocalDateTime completedAt;
+
+    public LocalDateTime getScheduledAt() { return scheduledAt; }
+    public void setScheduledAt(LocalDateTime value) { scheduledAt = value; }
+    public Long getScheduleProposerId() { return scheduleProposerId; }
+    public void setScheduleProposerId(Long value) { scheduleProposerId = value; }
+    public boolean isScheduleConfirmed() { return scheduleConfirmed; }
+    public void setScheduleConfirmed(boolean value) { scheduleConfirmed = value; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDateTime value) { completedAt = value; }
     public Long getId() { return id; }
     public UserAccount getRequester() { return requester; }
     public void setRequester(UserAccount requester) { this.requester = requester; }

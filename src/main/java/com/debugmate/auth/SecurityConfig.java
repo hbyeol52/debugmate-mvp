@@ -1,6 +1,7 @@
 package com.debugmate.auth;
 
 import org.springframework.context.annotation.*;
+import jakarta.servlet.DispatcherType;
 import org.springframework.security.authentication.*;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -20,7 +21,9 @@ public class SecurityConfig {
     @Bean SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter) throws Exception {
         http.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
             .authorizeHttpRequests(a -> a
+                .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                 .requestMatchers("/css/**", "/js/**", "/", "/login", "/signup", "/signup/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/developers/*").permitAll()
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/errors/*/delete").hasRole("ADMIN")
                 .anyRequest().authenticated())

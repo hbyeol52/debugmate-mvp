@@ -14,6 +14,13 @@ public class ChatMessage {
     @Column(nullable = false, length = 1000) private String content;
     @Column(nullable = false) private LocalDateTime createdAt;
     @PrePersist void onCreate() { createdAt = LocalDateTime.now(); }
+    private LocalDateTime readAt;
+    @Column(length = 180)
+    private String attachmentName;
+
+    public LocalDateTime getReadAt() { return readAt; }
+    public String getAttachmentName() { return attachmentName; }
+    public void setAttachmentName(String value) { attachmentName = value; }
     public Long getId() { return id; }
     public ConnectionRequest getRoom() { return room; }
     public void setRoom(ConnectionRequest room) { this.room = room; }

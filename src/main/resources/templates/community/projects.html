@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>프로젝트·동아리 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('projects')}"></header>
+<main id="main-content" class="container community-page">
+<div class="community-heading"><h1>프로젝트·동아리</h1><a class="button primary" sec:authorize="!hasRole('ADMIN')" th:href="@{/projects/new}">모집글 작성</a></div>
+<form class="community-form community-filter" method="get" th:action="@{/projects}">
+<label>제목·분야·기술 스택<input name="q" th:value="${q}" maxlength="100"></label>
+<label>구분<select name="kind"><option value="">전체</option><option value="PROJECT" th:selected="${kind != null and kind.name() == 'PROJECT'}">프로젝트</option><option value="STUDY" th:selected="${kind != null and kind.name() == 'STUDY'}">스터디</option><option value="MENTORING_CLUB" th:selected="${kind != null and kind.name() == 'MENTORING_CLUB'}">멘토링 동아리</option></select></label>
+<label>활동 방식<select name="mode"><option value="">전체</option><option value="ONLINE" th:selected="${mode != null and mode.name() == 'ONLINE'}">온라인</option><option value="OFFLINE" th:selected="${mode != null and mode.name() == 'OFFLINE'}">오프라인</option><option value="HYBRID" th:selected="${mode != null and mode.name() == 'HYBRID'}">온·오프라인</option></select></label>
+<label>진행 상태<select name="state"><option value="">전체</option><option value="RECRUITING" th:selected="${state != null and state.name() == 'RECRUITING'}">모집 중</option><option value="CLOSED" th:selected="${state != null and state.name() == 'CLOSED'}">모집 마감</option><option value="ACTIVE" th:selected="${state != null and state.name() == 'ACTIVE'}">진행 중</option><option value="COMPLETED" th:selected="${state != null and state.name() == 'COMPLETED'}">완료</option><option value="STOPPED" th:selected="${state != null and state.name() == 'STOPPED'}">중단</option></select></label>
+<label>개설자 역할<select name="role"><option value="">전체</option><option value="JUNIOR" th:selected="${role != null and role.name() == 'JUNIOR'}">주니어</option><option value="SENIOR" th:selected="${role != null and role.name() == 'SENIOR'}">시니어</option></select></label>
+<button class="button primary">검색</button>
+</form>
+<p th:if="${#lists.isEmpty(projects)}">조건에 맞는 모집글이 없습니다.</p>
+<article class="community-card" th:each="project : ${projects}">
+<div class="community-heading"><h2><a th:href="@{/projects/{id}(id=${project.id})}" th:text="${project.title}"></a></h2><strong th:switch="${project.state.name()}"><span th:case="'RECRUITING'">모집 중</span><span th:case="'CLOSED'">모집 마감</span><span th:case="'ACTIVE'">진행 중</span><span th:case="'COMPLETED'">완료</span><span th:case="'STOPPED'">중단</span></strong></div>
+<p th:text="${project.summary}"></p><p th:text="${project.field + ' · ' + project.stack}"></p>
+<p th:switch="${project.kind.name()}"><span th:case="'PROJECT'">프로젝트</span><span th:case="'STUDY'">스터디</span><span th:case="'MENTORING_CLUB'">멘토링 동아리</span></p>
+</article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

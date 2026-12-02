@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>커피챗·멘토링 일정 | CodeMate</title><link rel="stylesheet" th:href="@{/css/app.css}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('profile')}"></header>
+<main id="main-content" class="container community-page">
+<p role="status" th:if="${communityMessage}" th:text="${communityMessage}"></p>
+<div class="community-heading"><h1 th:text="${room.type.label + ' · ' + partner.displayName}"></h1><a th:href="@{/profile(chatRoom=${room.id})}">대화 열기</a></div>
+<section class="community-card"><h2>일정</h2>
+<p th:if="${room.completedAt != null}" th:text="${'활동 완료 · ' + #temporals.format(room.completedAt, 'yyyy-MM-dd HH:mm')}"></p>
+<p th:if="${room.scheduledAt != null}" th:text="${(room.scheduleConfirmed ? '확정 · ' : '제안 · ') + #temporals.format(room.scheduledAt, 'yyyy-MM-dd HH:mm')}"></p>
+<p th:if="${room.scheduledAt == null and room.completedAt == null}">등록된 일정이 없습니다.</p>
+<form th:if="${room.completedAt == null}" class="community-form" th:action="@{/connections/{id}/session/propose(id=${room.id})}" method="post"><label>일정 제안<input type="datetime-local" name="scheduledAt" required></label><button class="button primary">제안 보내기</button></form>
+<form th:if="${room.completedAt == null and canConfirm}" class="community-actions" th:action="@{/connections/{id}/session/respond(id=${room.id})}" method="post"><button type="submit" class="button primary compact" name="accept" value="true">일정 수락</button><button type="submit" class="button secondary compact" name="accept" value="false">일정 거절</button></form>
+<form th:if="${room.completedAt == null}" th:action="@{/connections/{id}/session/complete(id=${room.id})}" method="post"><button class="button secondary">활동 완료 처리</button></form></section>
+<section class="community-card" th:if="${room.completedAt != null}"><h2>후기와 평가</h2>
+<article th:each="review : ${sessionReviews}" class="community-entry">
+<strong th:text="${review.author.displayName}"></strong> <small th:unless="${review.publicReview}">참여자와 관리자에게만 공개</small>
+<p th:text="${review.content}"></p><details class="community-entry"><summary>후기 신고</summary><form class="community-form" th:action="@{/community/report/connection-review/{id}(id=${review.id})}" method="post"><label>신고 사유<textarea name="reason" maxlength="1000" required></textarea></label><button type="submit" class="button secondary compact">신고 접수</button></form></details></article>
+<form class="community-form" th:unless="${ownFeedback.contains(false)}" th:action="@{/connections/{id}/session/feedback(id=${room.id})}" method="post"><label>공개 후기<textarea name="content" maxlength="2000" required></textarea></label><label>후기 공개 범위<select name="publicReview"><option value="true">공개</option><option value="false">비공개</option></select></label><button class="button primary" name="evaluation" value="false">후기 등록</button></form>
+<p th:if="${ownFeedback.contains(false)}">공개 후기를 등록했습니다.</p>
+<form class="community-form community-entry" th:if="${evaluationOpen and !ownFeedback.contains(true)}" th:action="@{/connections/{id}/session/feedback(id=${room.id})}" method="post"><label>평점 (1~5점)<input name="rating" type="number" min="1" max="5" required></label><label>상호 평가 (관리자 전용)<textarea name="content" maxlength="2000" required></textarea></label><button class="button secondary" name="evaluation" value="true">평가 제출</button></form>
+<p th:if="${ownFeedback.contains(true)}">관리자 전용 평가를 제출했습니다.</p></section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

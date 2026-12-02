@@ -2,6 +2,12 @@
 <header th:replace="~{fragments/layout :: header('profile')}"></header><main id="main-content" class="container page-shell">
     <div class="page-heading heading-actions"><div><p class="eyebrow">MY PROFILE</p><h1>내 프로필</h1><p>관리자가 승인한 현재 공개 프로필입니다.</p></div><a class="button primary" th:href="@{/profile/edit}">프로필 등록·수정</a></div>
     <div class="flash" th:if="${message}" th:text="${message}"></div>
+    <section class="community-card"><h2>프로필 공개 범위</h2>
+        <form class="community-actions" th:action="@{/profile/visibility}" method="post">
+            <label>공개 대상 <select name="visibility"><option th:each="visibility : ${T(com.debugmate.user.ProfileVisibility).values()}" th:value="${visibility}" th:selected="${visibility == user.profileVisibility}" th:text="${visibility.label}"></option></select></label>
+            <button class="button secondary">저장</button>
+        </form>
+    </section>
     <div class="review-banner" th:if="${submission != null}" th:classappend="${' review-' + #strings.toLowerCase(submission.status.name())}"><b th:text="${submission.status.label}">승인 대기</b><span th:if="${submission.status.name() == 'PENDING'}">관리자가 확인하면 공개 프로필에 반영됩니다.</span><span th:if="${submission.status.name() == 'REJECTED'}">내용을 수정해 다시 신청할 수 있습니다.</span><span th:if="${submission.status.name() == 'APPROVED'}">승인된 내용이 현재 프로필에 반영되었습니다.</span></div>
     <section class="profile-preview profile-detail" th:if="${user.profileCompleted}" th:attr="style=${user.customCss}"><div class="profile-card-head"><div><span class="profile-role" th:text="${user.role.label}">개발자</span><span class="availability" th:if="${user.availableForRequests}">요청 가능</span></div></div><h2 th:text="${user.displayName}">이름</h2><p th:text="${user.careerSummary ?: '소개가 없습니다.'}">소개</p><div class="profile-section"><b>기술 스택</b><div class="profile-tags"><span th:each="tag : ${#strings.arraySplit(user.techStack ?: '', ',')}" th:if="${!#strings.isEmpty(#strings.trim(tag))}" th:text="${#strings.trim(tag)}">Java</span></div></div><div class="profile-meta"><span><b>관심 분야</b><i th:text="${user.interests ?: '미등록'}"></i></span><span><b>활동 목적</b><i th:text="${user.activityPurposes ?: '미등록'}"></i></span></div></section>
     <div class="empty-state" th:unless="${user.profileCompleted}"><strong>아직 승인된 프로필이 없습니다.</strong><p>프로필을 작성해 관리자 승인을 요청해 주세요.</p></div>
