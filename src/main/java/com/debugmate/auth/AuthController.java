@@ -71,6 +71,10 @@ public class AuthController {
         } catch (IllegalArgumentException ex) { model.addAttribute("error", ex.getMessage()); return "auth/signup"; }
     }
     @PostMapping("/logout") String logout(HttpServletRequest request, HttpServletResponse response) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()) {
+            repository.findByEmailIgnoreCase(authentication.getName()).ifPresent(UserAccount::revokeTokens);
+        }
         if (request.getSession(false) != null) request.getSession(false).invalidate();
         SecurityContextHolder.clearContext();
         response.addHeader("Set-Cookie", ResponseCookie.from("debugmate_token", "").httpOnly(true)

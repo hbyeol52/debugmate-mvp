@@ -8,6 +8,8 @@ import jakarta.persistence.*;
 import java.security.Principal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +54,27 @@ public class CommunityController {
         Project p = found(db.find(Project.class, id));
         require(!p.hidden && !p.owner.getId().equals(me.getId()));
         signals.follow(me.getId(), Follow.Target.PROJECT, id, following);
+        ProjectApplication application = db.createQuery("""
+                select a from ProjectApplication a where a.project.id = :project and a.applicant.id = :applicant
+                """, ProjectApplication.class)
+                .setParameter("project", id).setParameter("applicant", me.getId())
+                .getResultStream().findFirst().orElse(null);
+        if (following) {
+            if (application == null) {
+                application = new ProjectApplication();
+                application.project = p;
+                application.applicant = me;
+                application.introduction = "프로젝트 팔로우를 통해 참여를 요청했습니다.";
+                application.motivation = "프로젝트 활동과 대화에 참여하고 싶습니다.";
+                application.skills = me.getTechStack() == null ? "" : me.getTechStack();
+                db.persist(application);
+            } else if (application.status == ProjectApplication.Status.REJECTED
+                    || application.status == ProjectApplication.Status.REMOVED) {
+                application.status = ProjectApplication.Status.PENDING;
+            }
+        } else if (application != null && application.status == ProjectApplication.Status.PENDING) {
+            db.remove(application);
+        }
         return "redirect:/projects/" + id;
     }
 
@@ -68,6 +91,24 @@ public class CommunityController {
     long unread(Principal principal) {
         return db.createQuery("select count(n) from Notice n where n.recipientId = :id and n.seen = false", Long.class)
                 .setParameter("id", access.member(principal).getId()).getSingleResult();
+    }
+
+    @GetMapping("/community/notices/recent")
+    @ResponseBody
+    List<Map<String, Object>> recentNotices(Principal principal) {
+        Long id = access.member(principal).getId();
+        return db.createQuery("select n from Notice n where n.recipientId = :id order by n.id desc", Notice.class)
+                .setParameter("id", id).setMaxResults(8).getResultList().stream()
+                .map(n -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("id", n.id);
+                    item.put("message", n.message);
+                    item.put("path", n.path);
+                    item.put("seen", n.seen);
+                    item.put("createdAt", n.createdAt.toString());
+                    return item;
+                })
+                .toList();
     }
 
     @GetMapping(value = "/community/notices/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

@@ -40,6 +40,8 @@ public class UserAccount {
     private boolean profilePromptShown = false;
     @Column(nullable = false)
     private LocalDateTime createdAt;
+    @Column(nullable = false, columnDefinition = "bigint default 0")
+    private long tokenVersion = 0;
 
     @PrePersist void onCreate() { createdAt = LocalDateTime.now(); }
     @Enumerated(EnumType.STRING)
@@ -90,4 +92,6 @@ public class UserAccount {
     public boolean isProfilePromptShown() { return profilePromptShown; }
     public void setProfilePromptShown(boolean profilePromptShown) { this.profilePromptShown = profilePromptShown; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public long getTokenVersion() { return tokenVersion; }
+    public void revokeTokens() { tokenVersion++; }
 }

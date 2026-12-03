@@ -22,13 +22,37 @@ document.addEventListener("DOMContentLoaded", () => {
     syncRole();
   }
 
+  const menuToggle = document.querySelector(".menu-toggle");
+  const primaryNav = document.querySelector(".primary-nav");
+  if (menuToggle && primaryNav) {
+    const closeMenu = () => {
+      primaryNav.classList.remove("is-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "메뉴 열기");
+    };
+    menuToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const isOpen = primaryNav.classList.toggle("is-open");
+      menuToggle.setAttribute("aria-expanded", String(isOpen));
+      menuToggle.setAttribute("aria-label", isOpen ? "메뉴 닫기" : "메뉴 열기");
+    });
+    document.addEventListener("click", (event) => {
+      if (!primaryNav.contains(event.target) && event.target !== menuToggle) closeMenu();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeMenu();
+    });
+  }
+
   const drawer = document.getElementById("chatDrawer");
   const launcher = document.querySelector(".chat-launcher");
   const closeButton = document.querySelector(".chat-close");
   const backdrop = document.querySelector(".chat-backdrop");
   if (!drawer || !launcher) return;
 
-  const noticeLink = document.querySelector("[data-notice-events]");
+  const noticeLink = document.querySelector("[data-notice-popover]");
+  const noticePopover = document.querySelector("#noticePopover");
+  const noticeList = noticePopover?.querySelector(".notice-popover-list");
   const csrf = drawer.querySelector('input[name="_csrf"]')?.value;
   const currentUser = Number(drawer.dataset.userId);
   const updateNoticeCount = async () => {
@@ -37,19 +61,75 @@ document.addEventListener("DOMContentLoaded", () => {
       const response = await fetch(noticeLink.dataset.noticeCount);
       if (!response.ok) return;
       const count = await response.json();
-      noticeLink.querySelector("span").textContent = count > 0 ? String(count) : "";
+      const badge = noticeLink.querySelector(".community-notice-badge");
+      if (badge) badge.textContent = count > 0 ? String(count) : "";
     } catch {
       // Keep the last count until the connection recovers.
     }
   };
+  const renderNotices = async () => {
+    if (!noticeList || !noticeLink) return;
+    try {
+      const response = await fetch(noticeLink.dataset.noticeRecent);
+      if (!response.ok) throw new Error("notice request failed");
+      const notices = await response.json();
+      noticeList.replaceChildren();
+      if (!notices.length) {
+        const empty = document.createElement("p");
+        empty.className = "notice-popover-empty";
+        empty.textContent = "받은 알림이 없습니다.";
+        noticeList.append(empty);
+        return;
+      }
+      notices.forEach((notice) => {
+        const item = document.createElement("a");
+        item.className = `notice-popover-item${notice.seen ? "" : " is-unread"}`;
+        item.href = notice.path || "/community/notices";
+        const message = document.createElement("span");
+        message.textContent = notice.message;
+        const date = document.createElement("time");
+        date.textContent = new Date(notice.createdAt).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+        item.append(message, date);
+        noticeList.append(item);
+      });
+    } catch {
+      if (noticeList) noticeList.innerHTML = '<p class="notice-popover-empty">알림을 불러오지 못했습니다.</p>';
+    }
+  };
+  const closeNoticePopover = () => {
+    if (!noticePopover || !noticeLink) return;
+    noticePopover.hidden = true;
+    noticeLink.setAttribute("aria-expanded", "false");
+  };
+  noticeLink?.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const open = noticePopover?.hidden ?? false;
+    if (noticePopover) noticePopover.hidden = !open;
+    noticeLink.setAttribute("aria-expanded", String(open));
+    if (open) renderNotices();
+  });
+  noticePopover?.querySelector(".notice-popover-close")?.addEventListener("click", closeNoticePopover);
+  document.addEventListener("click", (event) => {
+    if (noticePopover && !noticePopover.contains(event.target) && event.target !== noticeLink) closeNoticePopover();
+  });
   const stream = noticeLink ? new EventSource(noticeLink.dataset.noticeEvents) : null;
-  stream?.addEventListener("notice", updateNoticeCount);
+  stream?.addEventListener("notice", () => {
+    updateNoticeCount();
+    refreshChat();
+  });
   stream?.addEventListener("open", () => {
     updateNoticeCount();
     refreshChat();
   });
   stream?.addEventListener("chat", (event) => {
-    if (event.data === activeRoom && drawer.classList.contains("is-open")) refreshChat();
+    if (event.data === activeRoom && drawer.classList.contains("is-open")) {
+      refreshChat();
+      return;
+    }
+    const roomExists = [...drawer.querySelectorAll("[data-room-id]")]
+      .some((button) => button.dataset.roomId === event.data);
+    if (event.data.startsWith("project-") && !roomExists) window.location.reload();
   });
   updateNoticeCount();
 

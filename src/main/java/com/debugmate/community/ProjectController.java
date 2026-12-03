@@ -110,6 +110,7 @@ public class ProjectController {
         var members = applications.stream().filter(a -> a.status == ACCEPTED).toList();
         var mine = applications.stream().filter(a -> a.applicant.getId().equals(me.getId())).findFirst().orElse(null);
         boolean member = owner || mine != null && mine.status == ACCEPTED;
+        boolean following = signals.followsProject(me.getId(), id);
         model.addAttribute("project", p);
         model.addAttribute("owner", owner);
         model.addAttribute("member", member);
@@ -119,7 +120,7 @@ public class ProjectController {
         model.addAttribute("mine", mine);
         model.addAttribute("canApply", !owner && mine == null && isOpen(p) && me.getRole() != UserRole.ADMIN
                 && me.getApprovalStatus() == ApprovalStatus.APPROVED && members.size() + 1 < p.capacity);
-        model.addAttribute("following", signals.followsProject(me.getId(), id));
+        model.addAttribute("following", following);
         model.addAttribute("entries", db.createQuery("""
                 select e from ProjectEntry e where e.project.id = :id and e.hidden = false and
                 ((e.kind = :review and (e.publicReview = true or e.author.id = :viewer or :admin = true))
@@ -170,8 +171,12 @@ public class ProjectController {
             case REMOVED -> valid(a.status == ACCEPTED, "승인된 멤버만 내보낼 수 있습니다.");
             default -> valid(false, "처리할 수 없는 상태입니다.");
         }
+        boolean wasAccepted = a.status == ProjectApplication.Status.ACCEPTED;
         if (a.status != status) signals.notify(a.applicant.getId(), p.title + " 지원 상태가 변경되었습니다.", "/projects/" + id);
         a.status = status;
+        if (status == ProjectApplication.Status.ACCEPTED && !wasAccepted) {
+            signals.chatChanged(a.applicant.getId(), "project-" + id);
+        }
         if (p.state == Project.State.RECRUITING && memberCount(id) >= p.capacity) p.state = Project.State.CLOSED;
         return "redirect:/projects/" + id;
     }

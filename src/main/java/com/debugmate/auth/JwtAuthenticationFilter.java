@@ -2,6 +2,8 @@ package com.debugmate.auth;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
+import com.debugmate.user.UserAccount;
+import com.debugmate.user.UserAccountRepository;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -13,8 +15,11 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
-    public JwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService userDetailsService) {
+    private final UserAccountRepository repository;
+    public JwtAuthenticationFilter(JwtService jwtService, CustomUserDetailsService userDetailsService,
+                                   UserAccountRepository repository) {
         this.jwtService = jwtService; this.userDetailsService = userDetailsService;
+        this.repository = repository;
     }
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
@@ -23,8 +28,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if ("debugmate_token".equals(cookie.getName())) token = cookie.getValue();
         if (token != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             try {
-                UserDetails details = userDetailsService.loadUserByUsername(jwtService.verifyAndGetEmail(token));
-                if (details.isEnabled()) SecurityContextHolder.getContext().setAuthentication(
+                String email = jwtService.verifyAndGetEmail(token);
+                UserDetails details = userDetailsService.loadUserByUsername(email);
+                UserAccount account = repository.findByEmailIgnoreCase(email).orElseThrow();
+                if (details.isEnabled() && account.getTokenVersion() == jwtService.verifyAndGetTokenVersion(token))
+                    SecurityContextHolder.getContext().setAuthentication(
                         new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
             } catch (Exception ignored) { }
         }

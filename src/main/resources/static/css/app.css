@@ -95,3 +95,67 @@ h1,h2,p { margin-top: 0; } h1 { font-size: clamp(38px, 5vw, 64px); line-height: 
   margin-right: .4rem; padding: .3rem .55rem; border: 1px solid var(--color-line);
   border-radius: 7px; color: var(--color-text); background: #fff; font: inherit; font-weight: 700; cursor: pointer;
 }
+
+/* Keep the drawer visible until its closing motion finishes. */
+.chat-drawer { transform: translate3d(calc(100% + 30px), 0, 0); opacity: 0; transition: transform .34s cubic-bezier(.22, 1, .36, 1), opacity .2s ease, visibility 0s linear .34s; }
+.chat-drawer { visibility: visible; pointer-events: none; will-change: transform, opacity; }
+.chat-drawer.is-open { transform: translate3d(0, 0, 0); opacity: 1; pointer-events: auto; transition-delay: 0s; }
+.chat-backdrop { visibility: visible; pointer-events: none; transition: opacity .28s ease; }
+.chat-backdrop.is-open { pointer-events: auto; transition-delay: 0s; }
+.header-inner { min-width: 0; }
+.primary-nav { min-width: 0; flex: 1 1 auto; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; -ms-overflow-style: none; }
+.primary-nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.primary-nav a { flex: 0 0 auto; white-space: nowrap; }
+.account-menu { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 1200px) and (min-width: 761px) {
+  .header-inner { gap: 8px; }
+  .primary-nav { gap: 2px; }
+  .primary-nav a { padding-inline: 7px; font-size: 12px; }
+  .account-menu { gap: 6px; }
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .brand { font-size: 17px; gap: 6px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .primary-nav a { padding-inline: 5px; font-size: 11px; }
+  .account-menu b { max-width: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-drawer, .chat-backdrop { transition-duration: .01ms; }
+}
+
+/* Compact navigation: reveal the full menu from a single hamburger button. */
+.header-inner { position: relative; }
+.menu-toggle { width: 42px; height: 42px; display: grid; place-content: center; gap: 4px; flex: 0 0 auto; padding: 0; border: 1px solid var(--color-line); border-radius: 12px; background: #fff; cursor: pointer; }
+.menu-toggle span { display: block; width: 19px; height: 2px; border-radius: 2px; background: var(--color-text); transition: transform .2s ease, opacity .2s ease; }
+.menu-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+.menu-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.primary-nav { position: absolute; z-index: 70; top: calc(100% + 10px); right: 0; left: auto; display: none; min-width: 240px; flex-direction: column; gap: 4px; padding: 10px; border: 1px solid var(--color-line); border-radius: 14px; background: #fff; box-shadow: 0 18px 40px rgba(22,32,51,.16); transform-origin: top right; }
+.primary-nav.is-open { display: flex; animation: menuDrop .22s cubic-bezier(.22, 1, .36, 1) both; }
+.primary-nav a { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; white-space: nowrap; padding: 10px 12px; border-radius: 9px; }
+.primary-nav .menu-icon { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.primary-nav .menu-notice-link { position: relative; margin-bottom: 4px; border-bottom: 1px solid var(--color-line); border-radius: 9px 9px 6px 6px; }
+.menu-notice-count { min-width: 18px; height: 18px; display: inline-grid; place-items: center; margin-left: auto; padding: 0 5px; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 10px; line-height: 1; }
+.community-notice-toggle { position: relative; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--color-line); border-radius: 12px; background: #fff; color: var(--color-text); }
+.community-notice-toggle:hover, .community-notice-toggle[aria-expanded="true"] { color: var(--color-primary); border-color: #b9c0f5; background: #f4f5ff; }
+.community-notice-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.community-notice-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; display: grid; place-items: center; padding: 0 5px; border: 2px solid #fff; border-radius: 999px; background: var(--color-primary); color: #fff; font-size: 10px; line-height: 1; }
+.notice-popover { position: absolute; z-index: 75; top: calc(100% + 10px); right: 52px; width: min(360px, calc(100vw - 32px)); overflow: hidden; border: 1px solid var(--color-line); border-radius: 16px; background: #fff; box-shadow: 0 18px 40px rgba(22,32,51,.18); transform-origin: top right; animation: menuDrop .22s cubic-bezier(.22, 1, .36, 1) both; }
+.notice-popover[hidden] { display: none; }
+.notice-popover header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--color-line); }
+.notice-popover-close { width: 28px; height: 28px; border: 0; border-radius: 8px; background: #f0f2f6; font-size: 18px; line-height: 1; }
+.notice-popover-list { max-height: 330px; overflow: auto; padding: 6px; }
+.notice-popover-item { display: grid; gap: 3px; padding: 11px 10px; border-radius: 10px; color: var(--color-text); font-size: 13px; }
+.notice-popover-item:hover { background: #f4f5ff; }
+.notice-popover-item.is-unread { background: #f0f2ff; font-weight: 750; }
+.notice-popover-item time { color: var(--color-muted); font-size: 11px; font-weight: 500; }
+.notice-popover-empty { margin: 0; padding: 28px 14px; color: var(--color-muted); text-align: center; font-size: 13px; }
+.notice-popover-more { display: block; padding: 11px 16px; border-top: 1px solid var(--color-line); color: var(--color-primary); font-size: 12px; font-weight: 800; text-align: center; }
+.primary-nav a:hover, .primary-nav a.active { background: #eef0ff; }
+@keyframes menuDrop { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Keep the drawer on-screen only while open, but always animate its horizontal entry. */
+.chat-drawer { transition: transform .42s cubic-bezier(.22, 1, .36, 1), opacity .28s ease, visibility 0s linear .42s !important; }
+.chat-drawer.is-open { transition-delay: 0s !important; }
+.chat-backdrop { transition: opacity .28s ease, visibility 0s linear .28s !important; }
+.chat-backdrop.is-open { transition-delay: 0s !important; }

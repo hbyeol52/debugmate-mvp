@@ -21,11 +21,16 @@ public class JwtService {
     public String issue(UserAccount user) {
         Instant now = Instant.now();
         return JWT.create().withSubject(user.getEmail()).withClaim("role", user.getRole().name())
+                .withClaim("tokenVersion", user.getTokenVersion())
                 .withIssuedAt(Date.from(now)).withExpiresAt(Date.from(now.plusSeconds(expirationSeconds)))
                 .sign(algorithm);
     }
     public String verifyAndGetEmail(String token) {
         DecodedJWT jwt = JWT.require(algorithm).build().verify(token);
         return jwt.getSubject();
+    }
+    public long verifyAndGetTokenVersion(String token) {
+        DecodedJWT jwt = JWT.require(algorithm).build().verify(token);
+        return jwt.getClaim("tokenVersion").asLong();
     }
 }
