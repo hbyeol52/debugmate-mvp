@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const noticeLink = document.querySelector("[data-notice-popover]");
   const noticePopover = document.querySelector("#noticePopover");
   const noticeList = noticePopover?.querySelector(".notice-popover-list");
-  const csrf = drawer.querySelector('input[name="_csrf"]')?.value;
+  const csrf = drawer.querySelector("[data-chat-csrf]")?.value;
   const currentUser = Number(drawer.dataset.userId);
   const updateNoticeCount = async () => {
     if (!noticeLink) return;
@@ -113,26 +113,6 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("click", (event) => {
     if (noticePopover && !noticePopover.contains(event.target) && event.target !== noticeLink) closeNoticePopover();
   });
-  const stream = noticeLink ? new EventSource(noticeLink.dataset.noticeEvents) : null;
-  stream?.addEventListener("notice", () => {
-    updateNoticeCount();
-    refreshChat();
-  });
-  stream?.addEventListener("open", () => {
-    updateNoticeCount();
-    refreshChat();
-  });
-  stream?.addEventListener("chat", (event) => {
-    if (event.data === activeRoom && drawer.classList.contains("is-open")) {
-      refreshChat();
-      return;
-    }
-    const roomExists = [...drawer.querySelectorAll("[data-room-id]")]
-      .some((button) => button.dataset.roomId === event.data);
-    if (event.data.startsWith("project-") && !roomExists) window.location.reload();
-  });
-  updateNoticeCount();
-
   let refreshVersion = 0;
   async function refreshChat() {
     const panel = drawer.querySelector(".chat-room-panel.is-active");
@@ -193,42 +173,39 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  drawer.querySelectorAll("[data-chat-attachment]").forEach((form) => {
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const button = form.querySelector('button[type="submit"]');
-      const status = form.nextElementSibling;
-      const formData = new FormData(form);
-      const file = formData.get("file");
-      if (file?.size > 5 * 1024 * 1024) {
-        status.textContent = "파일은 최대 5MB까지 첨부할 수 있습니다.";
-        return;
-      }
-      if (!String(formData.get("content")).trim() && !file?.size) {
-        status.textContent = "메시지 또는 첨부 파일을 선택해 주세요.";
-        return;
-      }
-      status.textContent = "";
-      button.disabled = true;
-      try {
-        const response = await fetch(form.action, { method: "POST", headers: { "X-CSRF-TOKEN": csrf }, body: formData });
-        if (!response.ok || new URL(response.url).pathname.endsWith("/login")) throw new Error("Unable to send message.");
-        form.reset();
-        refreshChat();
-      } catch {
-        status.textContent = "전송하지 못했습니다. 입력과 로그인 상태를 확인해 주세요.";
-      } finally {
-        button.disabled = false;
-      }
-    });
-  });
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") refreshChat();
+  drawer.addEventListener("submit", async (event) => {
+    const form = event.target.closest("[data-chat-attachment]");
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const status = form.nextElementSibling;
+    const formData = new FormData(form);
+    const file = formData.get("file");
+    if (file?.size > 5 * 1024 * 1024) {
+      status.textContent = "파일은 최대 5MB까지 첨부할 수 있습니다.";
+      return;
+    }
+    if (!String(formData.get("content")).trim() && !file?.size) {
+      status.textContent = "메시지 또는 첨부 파일을 선택해 주세요.";
+      return;
+    }
+    status.textContent = "";
+    button.disabled = true;
+    try {
+      const response = await fetch(form.action, { method: "POST", headers: { "X-CSRF-TOKEN": csrf }, body: formData });
+      if (!response.ok || new URL(response.url).pathname.endsWith("/login")) throw new Error("Unable to send message.");
+      form.reset();
+      refreshChat();
+    } catch {
+      status.textContent = "전송하지 못했습니다. 입력과 로그인 상태를 확인해 주세요.";
+    } finally {
+      button.disabled = false;
+    }
   });
 
   const categoryButtons = [...drawer.querySelectorAll("[data-chat-category]")];
-  const roomButtons = [...drawer.querySelectorAll("[data-room-id]")];
-  const roomPanels = [...drawer.querySelectorAll("[data-room-panel]")];
+  let roomButtons = [...drawer.querySelectorAll("[data-room-id]")];
+  let roomPanels = [...drawer.querySelectorAll("[data-room-panel]")];
   const resizeHandle = drawer.querySelector(".chat-resize-handle");
   const firstRoomType = drawer.querySelector("[data-room-id]")?.dataset.roomType;
   let activeCategory = drawer.dataset.selectedType || firstRoomType || "COFFEE_CHAT";
@@ -271,11 +248,69 @@ document.addEventListener("DOMContentLoaded", () => {
     selectRoom(currentVisible ? activeRoom : (visibleRooms[0]?.dataset.roomId || ""));
   };
 
-  launcher.addEventListener("click", () => setOpen(!drawer.classList.contains("is-open")));
+  let roomListVersion = 0;
+  const syncRooms = async () => {
+    const version = ++roomListVersion;
+    try {
+      const response = await fetch(drawer.dataset.drawerSource);
+      if (!response.ok || response.redirected || version !== roomListVersion) return;
+      const documentFragment = new DOMParser().parseFromString(await response.text(), "text/html");
+      const fresh = documentFragment.getElementById("chatDrawer");
+      if (!fresh || version !== roomListVersion) return;
+
+      const freshButtons = [...fresh.querySelectorAll("[data-room-id]")];
+      const freshPanels = [...fresh.querySelectorAll("[data-room-panel]")];
+      const freshIds = new Set(freshButtons.map((button) => button.dataset.roomId));
+      const previousIds = new Set(roomButtons.map((button) => button.dataset.roomId));
+      for (const panel of roomPanels) {
+        if (!freshIds.has(panel.dataset.roomPanel)) panel.remove();
+      }
+      for (const panel of freshPanels) {
+        if (previousIds.has(panel.dataset.roomPanel)) continue;
+        const returnTo = panel.querySelector('input[name="returnTo"]');
+        if (returnTo) returnTo.value = window.location.pathname;
+        drawer.querySelector(".chat-conversation-area").append(panel);
+      }
+      drawer.querySelector(".chat-room-list").replaceChildren(...freshButtons);
+      roomButtons = freshButtons;
+      roomPanels = [...drawer.querySelectorAll("[data-room-panel]")];
+      const count = launcher.querySelector(".chat-room-count");
+      if (count) count.textContent = String(roomButtons.length);
+      const category = roomButtons.some((button) => button.dataset.roomType === activeCategory)
+        ? activeCategory : (roomButtons[0]?.dataset.roomType || activeCategory);
+      showCategory(category);
+    } catch {
+      // Keep the current rooms until the next connection or drawer open.
+    }
+  };
+
+  const stream = noticeLink ? new EventSource(noticeLink.dataset.noticeEvents) : null;
+  stream?.addEventListener("notice", updateNoticeCount);
+  stream?.addEventListener("open", () => {
+    updateNoticeCount();
+    syncRooms();
+  });
+  stream?.addEventListener("chat", (event) => {
+    if (event.data === activeRoom) refreshChat();
+    if (!roomButtons.some((button) => button.dataset.roomId === event.data)) syncRooms();
+  });
+  updateNoticeCount();
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") syncRooms();
+  });
+  launcher.addEventListener("click", () => {
+    const open = !drawer.classList.contains("is-open");
+    setOpen(open);
+    if (open) syncRooms();
+  });
   closeButton?.addEventListener("click", () => setOpen(false));
   backdrop?.addEventListener("click", () => setOpen(false));
   categoryButtons.forEach((button) => button.addEventListener("click", () => showCategory(button.dataset.chatCategory)));
-  roomButtons.forEach((button) => button.addEventListener("click", () => selectRoom(button.dataset.roomId)));
+  drawer.querySelector(".chat-room-list").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-room-id]");
+    if (button) selectRoom(button.dataset.roomId);
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (profileModal?.isConnected) profileModal.remove();

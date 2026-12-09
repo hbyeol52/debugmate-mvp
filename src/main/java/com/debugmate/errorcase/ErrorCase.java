@@ -34,11 +34,16 @@ public class ErrorCase {
     @Enumerated(EnumType.STRING)
     private ErrorStatus status = ErrorStatus.OPEN;
 
+    @Column(updatable = false)
+    private Long authorId;
+
     private LocalDateTime createdAt;
 
     @PrePersist void onCreate() { createdAt = LocalDateTime.now(); }
 
     public Long getId() { return id; }
+    void setAuthorId(Long authorId) { this.authorId = authorId; }
+    public boolean isAuthoredBy(Long userId) { return authorId != null && authorId.equals(userId); }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
     public String getLanguage() { return language; }

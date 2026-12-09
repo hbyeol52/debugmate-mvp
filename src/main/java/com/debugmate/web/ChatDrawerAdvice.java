@@ -25,7 +25,7 @@ public class ChatDrawerAdvice {
     @ModelAttribute
     void chatDrawer(Model model, Principal principal, HttpServletRequest request) {
         if (principal == null || !request.getMethod().equals("GET")
-                || request.getRequestURI().startsWith("/chat/")
+                || (request.getRequestURI().startsWith("/chat/") && !request.getRequestURI().equals("/chat/drawer"))
                 || request.getRequestURI().matches(".*/projects/[0-9]+/chat")
                 || request.getRequestURI().startsWith("/community/notices/")) return;
         UserAccount user = users.findByEmailIgnoreCase(principal.getName()).orElse(null);

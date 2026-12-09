@@ -59,6 +59,10 @@ public class ConnectionController {
         signals.notify(request.getRequester().getId(), request.getType().getLabel() + " 요청이 " + status.getLabel() + " 처리되었습니다.",
                 status == ConnectionStatus.ACCEPTED ? "/connections/" + id + "/session" : "/profile");
         redirect.addFlashAttribute("message", "요청을 " + status.getLabel() + " 처리했습니다.");
+        if (status == ConnectionStatus.ACCEPTED) {
+            signals.chatChanged(request.getRequester().getId(), id.toString());
+            return "redirect:/profile?chatRoom=" + id;
+        }
         return "redirect:/profile";
     }
 

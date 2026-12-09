@@ -1,5 +1,6 @@
 package com.debugmate.errorcase;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -15,8 +16,20 @@ public class ErrorCaseService {
         return repository.findByTitleContainingIgnoreCaseOrderByCreatedAtDesc(query);
     }
     public ErrorCase find(Long id) { return repository.findById(id).orElseThrow(); }
-    @Transactional public ErrorCase save(ErrorCase errorCase) { return repository.save(errorCase); }
-    @Transactional public void updateStatus(Long id, ErrorStatus status) { find(id).setStatus(status); }
+    @Transactional
+    public ErrorCase save(ErrorCase errorCase, Long authorId) {
+        errorCase.setAuthorId(authorId);
+        return repository.save(errorCase);
+    }
+
+    @Transactional
+    public void updateStatus(Long id, ErrorStatus status, Long userId) {
+        ErrorCase errorCase = find(id);
+        if (!errorCase.isAuthoredBy(userId)) {
+            throw new AccessDeniedException("게시자만 해결 상태를 변경할 수 있습니다.");
+        }
+        errorCase.setStatus(status);
+    }
     @Transactional public void delete(Long id) { repository.delete(find(id)); }
     public long countAll() { return repository.count(); }
     public long countResolved() { return repository.countByStatus(ErrorStatus.RESOLVED); }

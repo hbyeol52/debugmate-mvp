@@ -31,7 +31,7 @@
 
     <aside th:replace="~{fragments/community-chat :: drawer}"></aside>
     <div class="chat-backdrop" sec:authorize="isAuthenticated() and !hasRole('ADMIN')"></div>
-    <script defer th:src="@{/js/app.js(v='20261203-chat-refresh')}"></script>
+    <script defer th:src="@{/js/app.js(v='20261209-chat-refresh')}"></script>
 </header>
 <footer class="site-footer" th:fragment="footer"><div class="container footer-inner"><span>CodeMate MVP</span><span>개발자 탐색과 지속적인 성장 연결</span></div></footer>
 </body></html>

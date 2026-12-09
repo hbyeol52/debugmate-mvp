@@ -36,6 +36,12 @@ public class ChatController {
     public record Message(Long id, Long senderId, String sender, String content, LocalDateTime sentAt,
                           boolean read, String attachment, boolean announcement, int readers) {}
 
+    @GetMapping("/drawer")
+    String drawer(Principal principal) {
+        access.member(principal);
+        return "fragments/community-chat :: drawer";
+    }
+
     @GetMapping("/{roomId}/messages")
     @ResponseBody
     List<Message> list(@PathVariable Long roomId, Principal principal) {

@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="ko" xmlns:th="http://www.thymeleaf.org"><body>
 <aside th:fragment="drawer" th:if="${chatCurrentUserId != null}" id="chatDrawer" class="chat-drawer"
-       th:classappend="${chatDrawerOpen} ? ' is-open'" th:attr="data-selected-room=${selectedChatRoom},data-selected-type=${selectedChatType},data-user-id=${chatCurrentUserId}">
+       th:classappend="${chatDrawerOpen} ? ' is-open'" th:attr="data-selected-room=${selectedChatRoom},data-selected-type=${selectedChatType},data-user-id=${chatCurrentUserId},data-drawer-source=@{/chat/drawer}">
+    <input type="hidden" data-chat-csrf th:value="${_csrf.token}">
     <div class="chat-resize-handle" aria-hidden="true"></div>
     <header class="chat-drawer-header"><h2>대화방</h2><button class="chat-close" type="button" aria-label="대화방 닫기">×</button></header>
     <div class="chat-tabs" role="tablist" aria-label="대화방 카테고리">
