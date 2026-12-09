@@ -1,6 +1,7 @@
 package com.debugmate.web;
 
 import com.debugmate.errorcase.*;
+import com.debugmate.user.UserAccount;
 import com.debugmate.user.UserAccountRepository;
 import jakarta.validation.Valid;
 import java.security.Principal;
@@ -26,8 +27,8 @@ public class HomeController {
         binder.setAllowedFields("title", "language", "framework", "sourceCode", "errorLog", "previousAttempts");
     }
 
-    private Long currentUserId(Principal principal) {
-        return users.findByEmailIgnoreCase(principal.getName()).orElseThrow().getId();
+    private UserAccount currentUser(Principal principal) {
+        return users.findByEmailIgnoreCase(principal.getName()).orElseThrow();
     }
 
     @GetMapping("/")
@@ -48,7 +49,7 @@ public class HomeController {
     @PostMapping("/errors")
     String create(@Valid @ModelAttribute ErrorCase errorCase, BindingResult bindingResult, Principal principal, RedirectAttributes redirect) {
         if (bindingResult.hasErrors()) return "error-form";
-        ErrorCase saved = service.save(errorCase, currentUserId(principal));
+        ErrorCase saved = service.save(errorCase, currentUser(principal).getId());
         redirect.addFlashAttribute("message", "오류 기록을 저장했습니다. AI 분석은 아직 연결되지 않았습니다.");
         return "redirect:/errors/" + saved.getId();
     }
@@ -64,14 +65,29 @@ public class HomeController {
     String detail(@PathVariable Long id, Principal principal, Model model) {
         ErrorCase errorCase = service.find(id);
         model.addAttribute("errorCase", errorCase);
-        model.addAttribute("canUpdateStatus", errorCase.isAuthoredBy(currentUserId(principal)));
+        model.addAttribute("canUpdateStatus", errorCase.isAuthoredBy(currentUser(principal).getId()));
         model.addAttribute("statuses", ErrorStatus.values());
+        model.addAttribute("replies", service.findReplies(id));
+        model.addAttribute("replyMaxLength", ErrorReply.MAX_LENGTH);
         return "error-detail";
+    }
+
+    @PostMapping("/errors/{id}/replies")
+    String addReply(@PathVariable Long id, @RequestParam(defaultValue = "") String content,
+                    Principal principal, RedirectAttributes redirect) {
+        String reply = content.strip();
+        if (reply.isBlank() || reply.length() > ErrorReply.MAX_LENGTH) {
+            redirect.addFlashAttribute("replyError", "답변을 1자 이상 1,000자 이하로 입력해 주세요.");
+        } else {
+            service.addReply(id, currentUser(principal), reply);
+            redirect.addFlashAttribute("replyMessage", "답변을 등록했습니다.");
+        }
+        return "redirect:/errors/" + id + "#replies";
     }
 
     @PostMapping("/errors/{id}/status")
     String updateStatus(@PathVariable Long id, @RequestParam ErrorStatus status, Principal principal, RedirectAttributes redirect) {
-        service.updateStatus(id, status, currentUserId(principal));
+        service.updateStatus(id, status, currentUser(principal).getId());
         redirect.addFlashAttribute("message", "상태를 변경했습니다.");
         return "redirect:/errors/" + id;
     }

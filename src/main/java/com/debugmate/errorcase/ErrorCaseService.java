@@ -1,5 +1,6 @@
 package com.debugmate.errorcase;
 
+import com.debugmate.user.UserAccount;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,7 +10,21 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class ErrorCaseService {
     private final ErrorCaseRepository repository;
-    public ErrorCaseService(ErrorCaseRepository repository) { this.repository = repository; }
+    private final ErrorReplyRepository replies;
+
+    public ErrorCaseService(ErrorCaseRepository repository, ErrorReplyRepository replies) {
+        this.repository = repository;
+        this.replies = replies;
+    }
+
+    public List<ErrorReply> findReplies(Long id) {
+        return replies.findByErrorCaseIdOrderByIdAsc(id);
+    }
+
+    @Transactional
+    public void addReply(Long id, UserAccount author, String content) {
+        replies.save(new ErrorReply(find(id), author, content));
+    }
 
     public List<ErrorCase> findAll(String query) {
         if (query == null || query.isBlank()) return repository.findAllByOrderByCreatedAtDesc();
